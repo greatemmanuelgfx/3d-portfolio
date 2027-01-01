@@ -314,11 +314,15 @@ br.ph{display:inline}                              /* coordinates on two short l
 <noscript><style>#loader{display:none}</style></noscript>
 <script>
 {
-  // swipes up once the page has loaded, never sooner than 2.4s and never later than 6s
+  // the words and pictures come first; the 3D is fetched without holding them up, and on a slow line only afterwards
+  const net = navigator.connection;
+  const slow = !!net && (net.saveData || /2g|3g/.test(net.effectiveType));
+  window.calm = new Promise(go => slow ? addEventListener('load', () => setTimeout(go, 300)) : go());
+  // swipes up as soon as the page can be read: never sooner than 1.2s, never later than 3s
   const loader = document.getElementById('loader'), started = performance.now();
   const done = () => loader.classList.add('done');
-  addEventListener('load', () => setTimeout(done, Math.max(0, 2400 - (performance.now() - started))));
-  setTimeout(done, 6000);
+  addEventListener('DOMContentLoaded', () => setTimeout(done, Math.max(0, 1200 - (performance.now() - started))));
+  setTimeout(done, 3000);
   loader.addEventListener('transitionend', () => loader.remove());
 }
 </script>
@@ -568,7 +572,8 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 }
 </script>
 <script type="module">
-import * as THREE from './three.module.js';
+await window.calm;
+const THREE = await import('./three.module.js');
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -980,8 +985,11 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 <canvas id="bent" aria-hidden="true"></canvas>
 <script type="module">
 // only the posters bend: flat in the middle of the screen, curving as they reach the top or bottom edge
-import * as THREE from './three.module.js';
+await window.calm;
+const THREE = await import('./three.module.js');
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // its pictures are only fetched once Featured Work is getting close
+  await new Promise(near => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); near(); } }, { rootMargin: '900px 0px' }); o.observe(document.getElementById('work')); });
   const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bent'), alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(0, 1, 0, -1, -10, 10);
@@ -1248,7 +1256,8 @@ if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motio
 </script>
 <script type="module">
 // the photo lifts off the front page, tumbling like a coin, and lands flat beside About me
-import * as THREE from './three.module.js';
+await window.calm;
+const THREE = await import('./three.module.js');
 const face = document.querySelector('.face'), slot = document.querySelector('.slot'), about = document.getElementById('about');
 // the photo in its glass, drawn once: pane, face, shaded bevel, thin lit rim
 const art = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 }), g = art.getContext('2d');
